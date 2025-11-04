@@ -3,25 +3,22 @@ package otp
 import (
 	"context"
 	"errors"
-	"fmt"
-	"github.com/redis/go-redis/v9"
-	"otp/internal/consts"
-	"otp/internal/presentation"
 	"strings"
 	"time"
+
+	otpcache "otp/internal/cache/otp"
+	"otp/internal/consts"
+	"otp/internal/presentation"
 )
 
 func (s *service) ValidateOTP(ctx context.Context, req presentation.OTPValidateRequest) (bool, error) {
 	//if err := req.Validate(); err != nil {
 	//	return false, err
 	//}
-	var (
-		key = fmt.Sprintf(consts.OTPRedisTemplate, req.UserID)
-	)
 
-	otp, err := s.redis.Get(ctx, key).Bytes()
+	otp, err := s.cache.GetOTPCode(ctx, req.UserID)
 	if err != nil {
-		if errors.Is(err, redis.Nil) {
+		if errors.Is(err, otpcache.ErrNotFound) {
 			// check user
 			user, err := s.userRepo.FindByUsername(ctx, req.UserID)
 			if err != nil {
@@ -34,19 +31,18 @@ func (s *service) ValidateOTP(ctx context.Context, req presentation.OTPValidateR
 			}
 
 			if strings.EqualFold(otpDB.Code, req.OTP) && otpDB.ExpiredAt.After(time.Now().UTC()) {
-				s.redis.Del(ctx, key)
+				_ = s.cache.DeleteOTPCode(ctx, req.UserID)
 				return true, nil
 			}
 
 			return false, consts.ErrOTPExpired
-
 		}
 
 		return false, err
 	}
 
-	if strings.EqualFold(string(otp), req.OTP) {
-		s.redis.Del(ctx, key)
+	if strings.EqualFold(otp, req.OTP) {
+		_ = s.cache.DeleteOTPCode(ctx, req.UserID)
 		return true, nil
 	}
 

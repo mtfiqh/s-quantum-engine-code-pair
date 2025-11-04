@@ -12,7 +12,7 @@ package ping
 import (
 	reflect "reflect"
 
-	v4 "github.com/labstack/echo/v4"
+	echo "github.com/labstack/echo/v4"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -41,10 +41,10 @@ func (m *MockHandler) EXPECT() *MockHandlerMockRecorder {
 }
 
 // Ping mocks base method.
-func (m *MockHandler) Ping() v4.HandlerFunc {
+func (m *MockHandler) Ping() echo.HandlerFunc {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Ping")
-	ret0, _ := ret[0].(v4.HandlerFunc)
+	ret0, _ := ret[0].(echo.HandlerFunc)
 	return ret0
 }
 

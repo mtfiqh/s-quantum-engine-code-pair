@@ -2,9 +2,8 @@ package otp
 
 import (
 	"context"
-	"time"
 
-	"github.com/redis/go-redis/v9"
+	otpcache "otp/internal/cache/otp"
 	"otp/internal/presentation"
 	otprepo "otp/internal/repo/otp"
 	"otp/internal/repo/user"
@@ -16,26 +15,19 @@ type Service interface {
 }
 
 type service struct {
-	redis    RedisClient
+	cache    otpcache.Cache
 	userRepo user.Repo
 	otpRepo  otprepo.Repo
 }
 
 func NewService(
-	rdb redis.UniversalClient,
+	cache otpcache.Cache,
 	userRepo user.Repo,
 	otpRepo otprepo.Repo,
 ) Service {
 	return &service{
-		redis:    rdb,
+		cache:    cache,
 		userRepo: userRepo,
 		otpRepo:  otpRepo,
 	}
-}
-
-// RedisClient captures the subset of Redis commands needed by the service.
-type RedisClient interface {
-	Set(ctx context.Context, key string, value any, expiration time.Duration) *redis.StatusCmd
-	Get(ctx context.Context, key string) *redis.StringCmd
-	Del(ctx context.Context, keys ...string) *redis.IntCmd
 }

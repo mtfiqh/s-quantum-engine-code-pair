@@ -3,6 +3,7 @@ package bootstrap
 import (
 	httpserver "otp/cmd/http"
 	"otp/config"
+	otpcache "otp/internal/cache/otp"
 	"otp/internal/handler"
 	"otp/internal/pkg/logger"
 	otprepo "otp/internal/repo/otp"
@@ -23,16 +24,16 @@ func NewApp() *fx.App {
 			config.NewConfig,
 			NewDB,
 			NewRedis,
+			otpcache.NewCache,
 			//repo
 			userrepo.NewRepo,
 			otprepo.NewRepo,
 
 			//service
 			otpservice.NewService,
-			
+
 			//handler
 			handler.New,
-
 
 			httpserver.NewEcho,
 		),

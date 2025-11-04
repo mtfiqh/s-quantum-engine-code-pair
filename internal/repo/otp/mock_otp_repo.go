@@ -54,3 +54,18 @@ func (mr *MockRepoMockRecorder) Create(ctx, otp any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockRepo)(nil).Create), ctx, otp)
 }
+
+// FindByUserAndCode mocks base method.
+func (m *MockRepo) FindByUserAndCode(ctx context.Context, user, code string) (*entity.OTP, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FindByUserAndCode", ctx, user, code)
+	ret0, _ := ret[0].(*entity.OTP)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindByUserAndCode indicates an expected call of FindByUserAndCode.
+func (mr *MockRepoMockRecorder) FindByUserAndCode(ctx, user, code any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindByUserAndCode", reflect.TypeOf((*MockRepo)(nil).FindByUserAndCode), ctx, user, code)
+}

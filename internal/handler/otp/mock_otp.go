@@ -12,7 +12,7 @@ package otp
 import (
 	reflect "reflect"
 
-	v4 "github.com/labstack/echo/v4"
+	echo "github.com/labstack/echo/v4"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -41,10 +41,10 @@ func (m *MockHandler) EXPECT() *MockHandlerMockRecorder {
 }
 
 // Request mocks base method.
-func (m *MockHandler) Request() v4.HandlerFunc {
+func (m *MockHandler) Request() echo.HandlerFunc {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Request")
-	ret0, _ := ret[0].(v4.HandlerFunc)
+	ret0, _ := ret[0].(echo.HandlerFunc)
 	return ret0
 }
 
@@ -55,10 +55,10 @@ func (mr *MockHandlerMockRecorder) Request() *gomock.Call {
 }
 
 // Validate mocks base method.
-func (m *MockHandler) Validate() v4.HandlerFunc {
+func (m *MockHandler) Validate() echo.HandlerFunc {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Validate")
-	ret0, _ := ret[0].(v4.HandlerFunc)
+	ret0, _ := ret[0].(echo.HandlerFunc)
 	return ret0
 }
 

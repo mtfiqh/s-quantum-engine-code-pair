@@ -3,7 +3,6 @@ package otp
 import (
 	"context"
 	"crypto/rand"
-	"fmt"
 	"go.uber.org/zap"
 	"math/big"
 	"otp/internal/pkg/logger"
@@ -17,10 +16,8 @@ import (
 )
 
 const (
-	otpLength          = 6
-	otpTTL             = 2 * time.Minute
-	otpRedisMaxRetries = uint64(5)
-	otpRedisDelay      = 200 * time.Millisecond
+	otpLength = 6
+	otpTTL    = 2 * time.Minute
 )
 
 func (s *service) RequestOTP(ctx context.Context, req presentation.OTPRequest) (*presentation.OTPResponse, error) {
@@ -44,14 +41,12 @@ func (s *service) RequestOTP(ctx context.Context, req presentation.OTPRequest) (
 
 	now := time.Now().UTC()
 	expiresAt := now.Add(otpTTL)
-	redisKey := fmt.Sprintf(consts.OTPRedisTemplate, user.Username)
-
-	if err := s.redis.Set(ctx, redisKey, code, otpTTL).Err(); err != nil {
-		return nil, errors.Wrap(err, "store otp in redis")
+	if err := s.cache.SetOTPCode(ctx, user.Username, code, otpTTL); err != nil {
+		return nil, errors.Wrap(err, "store otp in cache")
 	}
 
-	if err := s.redis.Set(ctx, fmt.Sprintf(consts.OTPRedisCooldownRequest, user.Username), expiresAt.Format(time.RFC3339), consts.OTPRequestCooldownTTL).Err(); err != nil {
-		return nil, errors.Wrap(err, "store otp cooldown in redis")
+	if err := s.cache.SetOTPCooldown(ctx, user.Username, expiresAt, consts.OTPRequestCooldownTTL); err != nil {
+		return nil, errors.Wrap(err, "store otp cooldown in cache")
 	}
 
 	otpRecord := entity.OTP{
@@ -64,7 +59,7 @@ func (s *service) RequestOTP(ctx context.Context, req presentation.OTPRequest) (
 	}
 
 	if err := s.otpRepo.Create(ctx, otpRecord); err != nil {
-		if delErr := s.redis.Del(ctx, redisKey).Err(); delErr != nil {
+		if delErr := s.cache.DeleteOTPCode(ctx, user.Username); delErr != nil {
 			logger.Instance.Warn("failed to delete otp", zap.Error(delErr))
 		}
 
@@ -78,12 +73,12 @@ func (s *service) RequestOTP(ctx context.Context, req presentation.OTPRequest) (
 }
 
 func (s *service) inCooldown(ctx context.Context, userID string) bool {
-	err := s.redis.Get(ctx, fmt.Sprintf(consts.OTPRedisCooldownRequest, userID)).Err()
+	inCooldown, err := s.cache.HasOTPCooldown(ctx, userID)
 	if err != nil {
-		return false
+		logger.Instance.Warn("failed to check cooldown", zap.Error(err), zap.String("user_id", userID))
 	}
 
-	return true
+	return inCooldown
 }
 
 func generateNumericOTP(length int) (string, error) {
